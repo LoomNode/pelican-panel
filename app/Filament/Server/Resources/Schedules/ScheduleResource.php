@@ -109,7 +109,7 @@ class ScheduleResource extends Resource
                     ->options(fn (?Schedule $schedule) => [$schedule?->status->value ?? 'new' => $schedule?->status->getLabel() ?? trans('server/schedule.schedule_status.new')])
                     ->visibleOn('view'),
                 Section::make(trans('server/schedule.when'))
-                    ->description(fn () => trans('server/schedule.timezone_note', ['timezone' => user()->timezone ?? 'UTC']))
+                    ->description(fn () => trans('server/schedule.timezone_note', ['timezone' => Schedule::panelTimezone()]))
                     ->schema([
                         ToggleButtons::make('frequency')
                             ->label(trans('server/schedule.frequency.label'))
@@ -387,13 +387,13 @@ class ScheduleResource extends Resource
     }
 
     /**
-     * The next three runs in the user's timezone, an empty list when the schedule never runs, or null when it is invalid.
+     * The next three runs in the panel's schedule timezone, an empty list when the schedule never runs, or null when it is invalid.
      *
      * @return list<DateTime>|null
      */
     protected static function upcomingRuns(Get $get): ?array
     {
-        $timezone = user()->timezone ?? 'UTC';
+        $timezone = Schedule::panelTimezone();
 
         try {
             return array_values((new CronExpression(implode(' ', static::cron($get))))->getMultipleRunDates(3, now($timezone), timeZone: $timezone));
