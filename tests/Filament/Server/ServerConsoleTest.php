@@ -32,7 +32,8 @@ it('issues the websocket token to the authenticated user', function () {
         ->assertDispatched('sendAuthRequest', function (string $event, array $params) use ($user, $server) {
             $claims = websocketTokenClaims($params['token']);
 
-            return $claims['user_uuid'] === $user->uuid && $claims['server_uuid'] === $server->uuid && $claims['permissions'] === ['*'];
+            // LoomNode: a server's owner also gets admin.websocket.install, so they see their own install output.
+            return $claims['user_uuid'] === $user->uuid && $claims['server_uuid'] === $server->uuid && $claims['permissions'] === ['*', 'admin.websocket.install'];
         });
 });
 
