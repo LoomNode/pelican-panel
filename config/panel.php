@@ -73,7 +73,9 @@ return [
 
     'filament' => [
         'display-width' => env('FILAMENT_WIDTH', 'screen-2xl'),
-        'avatar-provider' => env('FILAMENT_AVATAR_PROVIDER', 'gravatar'),
+        // LoomNode: 'initials' is drawn by the Panel itself; 'gravatar' and 'uiavatars' send each
+        // signed-in browser to another site.
+        'avatar-provider' => env('FILAMENT_AVATAR_PROVIDER', 'initials'),
         'uploadable-avatars' => env('FILAMENT_UPLOADABLE_AVATARS', false),
         'default-navigation' => env('FILAMENT_DEFAULT_NAVIGATION', 'sidebar'),
         'default-theme' => env('FILAMENT_DEFAULT_THEME', 'none'),

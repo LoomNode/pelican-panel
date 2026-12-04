@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <title>{{ $config->get('ui.title', config('app.name') . ' - API Docs') }}</title>
 
-    <script src="https://unpkg.com/@stoplight/elements@8.3.4/web-components.min.js"></script>
-    <link rel="stylesheet" href="https://unpkg.com/@stoplight/elements@8.3.4/styles.min.css">
+    {{-- LoomNode (2026-12-04): served by the Panel itself (public/vendor/stoplight-elements, the published
+         8.3.4 package, unchanged), so this page doesn't send the browser to a CDN. --}}
+    <script src="/vendor/stoplight-elements/8.3.4/web-components.min.js"></script>
+    <link rel="stylesheet" href="/vendor/stoplight-elements/8.3.4/styles.min.css">
 
     <script>
         const theme = localStorage.getItem('theme') === 'system'
