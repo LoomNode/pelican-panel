@@ -1,3 +1,5 @@
+{{-- LoomNode (2026-12-04): the editor's files are served by the Panel itself (public/vendor/monaco-editor,
+     the published 0.49.0 package, unchanged), so opening a file doesn't send the browser to a CDN. --}}
 @script
 <script>
     $wire.on('setContent', ({ content }) => {
@@ -21,6 +23,7 @@
         lineNumbersMinChars: {{ $getLineNumbersMinChars() }},
         automaticLayout: {{ (int) $getAutomaticLayout() }},
         monacoId: '{{ $getId() }}',
+        monacoBase: window.location.origin + '/vendor/monaco-editor/0.49.0/min',
 
         toggleFullScreenMode() {
             this.fullScreenModeEnabled = !this.fullScreenModeEnabled;
@@ -44,7 +47,7 @@
 
         monacoEditorAddLoaderScriptToHead() {
             script = document.createElement('script');
-            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.49.0/min/vs/loader.min.js';
+            script.src = this.monacoBase + '/vs/loader.js';
             document.head.appendChild(script);
         },
 
@@ -57,8 +60,8 @@
             if(typeof _amdLoaderGlobal !== 'undefined'){
 
                 // Based on https://jsfiddle.net/developit/bwgkr6uq/ which works without needing service worker. Provided by loader.min.js.
-                require.config({ paths: { 'vs': 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.49.0/min/vs' }});
-                let proxy = URL.createObjectURL(new Blob([` self.MonacoEnvironment = { baseUrl: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.49.0/min' }; importScripts('https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.49.0/min/vs/base/worker/workerMain.min.js');`], { type: 'text/javascript' }));
+                require.config({ paths: { 'vs': monacoBase + '/vs' }});
+                let proxy = URL.createObjectURL(new Blob([` self.MonacoEnvironment = { baseUrl: '${monacoBase}' }; importScripts('${monacoBase}/vs/base/worker/workerMain.js');`], { type: 'text/javascript' }));
                 window.MonacoEnvironment = { getWorkerUrl: () => proxy };
 
                 require(['vs/editor/editor.main'], () => {
