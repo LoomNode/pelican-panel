@@ -55,6 +55,10 @@ First made 2026-09-28. Each change is its own commit on `loomnode`; `git log v1.
   remove mods, follow a Workshop collection, see what waits for a restart and restart from the page. Steam's
   search needs an API key LoomNode doesn't have, so the page reads the public Workshop page; pictures are
   fetched through the Panel, so browsers don't contact Steam.
+- 2026-12-04: Opening the Panel no longer sends a browser to another site. The file editor (Monaco 0.49.0) and
+  the API docs viewer (Stoplight Elements 8.3.4) are served from `public/vendor/`, the published packages
+  unchanged, with their licences beside them; before, they loaded from cdnjs and unpkg. Avatars have a new
+  choice, `initials`, drawn by the Panel, and it is the default in place of Gravatar.
 
 Two of the early changes were reverted before Pelican v1.0.0-rc.2 was merged, because upstream had
 replaced them: the PostgreSQL fix by Pelican's own (#2592), and the America/Chicago schedule change by
