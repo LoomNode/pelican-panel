@@ -39,9 +39,14 @@ class BackupAuthorizationTest extends ClientApiIntegrationTestCase
         }
 
         // This is the only valid call for this test, accessing the backup for the same
-        // server that the API user is the owner of.
+        // server that the API user is the owner of. LoomNode: a download link is for admins
+        // only, so the owner is refused there too (see DownloadBackupTest).
         $this->actingAs($user)->json($method, $this->link($server1, '/backups/' . $backup1->uuid . $endpoint))
-            ->assertStatus($method === 'DELETE' ? 204 : 200);
+            ->assertStatus(match (true) {
+                $method === 'DELETE' => 204,
+                $endpoint === '/download' => 403,
+                default => 200,
+            });
 
         // This request fails because the backup is valid for that server but the user
         // making the request is not authorized to perform that action.

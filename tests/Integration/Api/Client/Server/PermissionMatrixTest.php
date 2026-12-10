@@ -197,10 +197,17 @@ class PermissionMatrixTest extends ClientApiIntegrationTestCase
      */
     private const VIEW_ONLY_ENDPOINTS = ['/', '/resources', '/websocket'];
 
+    /**
+     * LoomNode: endpoints kept to admins even when a customer holds the permission. A backup
+     * download link points at the backup store's LAN address (2026-12-10).
+     */
+    private const ADMIN_ONLY_ENDPOINTS = ['/backups/{backup}/download'];
+
     private function expectationFor(string $actor, string $path, ?string $permission): string
     {
         return match ($actor) {
-            'owner', 'subuser_with_permission', 'root_admin', 'admin_update_server' => 'allow',
+            'owner', 'subuser_with_permission' => in_array($path, self::ADMIN_ONLY_ENDPOINTS) ? 'forbid' : 'allow',
+            'root_admin', 'admin_update_server' => 'allow',
             // A subuser always reaches the server, so endpoints without a permission are open to them.
             'subuser_without_permission' => $permission === null ? 'allow' : 'forbid',
             'admin_view_server' => in_array($path, self::VIEW_ONLY_ENDPOINTS) ? 'allow' : 'forbid',
