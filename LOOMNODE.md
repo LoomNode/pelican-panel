@@ -59,6 +59,8 @@ First made 2026-09-28. Each change is its own commit on `loomnode`; `git log v1.
   the API docs viewer (Stoplight Elements 8.3.4) are served from `public/vendor/`, the published packages
   unchanged, with their licences beside them; before, they loaded from cdnjs and unpkg. Avatars have a new
   choice, `initials`, drawn by the Panel, and it is the default in place of Gravatar.
+- 2026-12-10: Backup downloads: admins only on the client API too. The 2026-10-11 change covered the Backups
+  page; the API call behind it still handed out the link.
 
 Two of the early changes were reverted before Pelican v1.0.0-rc.2 was merged, because upstream had
 replaced them: the PostgreSQL fix by Pelican's own (#2592), and the America/Chicago schedule change by
