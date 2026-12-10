@@ -176,7 +176,7 @@ class BackupController extends ClientApiController
      *
      * Download the backup for a given server instance. For daemon local files, the file
      * will be streamed back through the Panel. For AWS S3 files, a signed URL will be generated
-     * which the user is redirected to.
+     * which the user is redirected to. Admins only.
      *
      * @throws Throwable
      * @throws AuthorizationException
@@ -184,6 +184,14 @@ class BackupController extends ClientApiController
     public function download(Request $request, Server $server, Backup $backup): JsonResponse
     {
         throw_unless($request->user()->can(SubuserPermission::BackupDownload, $server), new AuthorizationException());
+
+        // LoomNode: download links point at the backup store's LAN address, which customers can't
+        // reach, and the link itself shows them that address. The Backups page has kept its button
+        // to admins since 2026-10-11; this is the same rule for the API call behind it (an outside
+        // tester asked the API for the link directly, 2026-12-10).
+        throw_unless($request->user()->isAdmin(), new AuthorizationException(
+            "Backups can't be downloaded. Restore a backup in the game panel, or copy your files over SFTP."
+        ));
 
         $schema = $this->backupService->get($backup->backupHost->schema);
         if (!$schema) {
