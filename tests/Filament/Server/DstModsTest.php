@@ -26,6 +26,7 @@ const QUICK_PICK = '501385076';   // server only
 const POSITIONS = '378160973';    // needs HEALTH (says the search)
 const MINIMAP = '345692228';      // only for a player's own game
 const COLLECTION = '2942929819';
+const GAME_COLLECTION = '3715475069';   // made on the game's own Workshop page: Steam's lookup by ID calls it a plain item
 const OTHER_GAME = '111111111';
 const GONE = '222222222';
 
@@ -107,6 +108,8 @@ function fakeSteam(): void
         MINIMAP => workshopItem(MINIMAP, 'Minimap HUD', ['client_only_mod', 'interface']),
         COLLECTION => workshopItem(COLLECTION, 'Quality of Life', [], ['file_type' => 2, 'creator_app_id' => '766', 'num_children' => 2]),
         OTHER_GAME => workshopItem(OTHER_GAME, 'A Skyrim sword', [], ['consumer_appid' => 72850, 'consumer_app_id' => '72850']),
+        // what the lookup by ID really answers for such a collection: created by the game (not 766), no file_type, no file
+        GAME_COLLECTION => workshopItem(GAME_COLLECTION, 'Made in the game', [], ['file_type' => null, 'creator_app_id' => '322330', 'file_size' => '0']),
     ];
 
     Http::fake([
@@ -126,9 +129,16 @@ function fakeSteam(): void
 
             return Http::response(['response' => ['publishedfiledetails' => $answer]]);
         },
-        'api.steampowered.com/ISteamRemoteStorage/GetCollectionDetails/*' => Http::response(['response' => ['collectiondetails' => [
-            ['publishedfileid' => COLLECTION, 'result' => 1, 'children' => [['publishedfileid' => HEALTH], ['publishedfileid' => QUICK_PICK]]],
-        ]]]),
+        'api.steampowered.com/ISteamRemoteStorage/GetCollectionDetails/*' => function ($request) {
+            $answer = [];
+            foreach ((array) ($request->data()['publishedfileids'] ?? []) as $id) {
+                $answer[] = in_array((string) $id, [COLLECTION, GAME_COLLECTION], true)
+                    ? ['publishedfileid' => (string) $id, 'result' => 1, 'children' => [['publishedfileid' => HEALTH], ['publishedfileid' => QUICK_PICK]]]
+                    : ['publishedfileid' => (string) $id, 'result' => 9, 'children' => []];
+            }
+
+            return Http::response(['response' => ['collectiondetails' => $answer]]);
+        },
         '*' => Http::response('', 500),
     ]);
 }
@@ -358,6 +368,25 @@ it('takes a collection by link, and not a single mod', function () {
 
     $page->callAction('collectionLink', ['collection' => 'https://steamcommunity.com/sharedfiles/filedetails/?id=' . COLLECTION]);
     expect(dstValue($server, 'DST_MOD_COLLECTION'))->toBe(COLLECTION);
+});
+
+it('takes a collection made on the game\'s own Workshop page, and does not add it as a mod', function () {
+    [$user, $server] = generateTestAccount();
+    dstServer($server);
+    dstStarted();
+    fakeSteam();
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    // Steam's lookup by ID gives it no file_type and the game as its creator, like a mod: it used to be refused here
+    $page = livewire(DstMods::class)->set('activeTab', 'collection')
+        ->callAction('collectionLink', ['collection' => GAME_COLLECTION]);
+    $page->assertNotified('Made in the game is this server\'s collection');
+    expect(dstValue($server, 'DST_MOD_COLLECTION'))->toBe(GAME_COLLECTION);
+
+    // and pasted into Add by link or ID it is not taken for a mod (its number would go into the mod list)
+    livewire(DstMods::class)->callAction('addByLink', ['mods' => GAME_COLLECTION])->assertNotified('Not a Don\'t Starve Together mod');
+    expect(dstValue($server, 'DST_MODS'))->toBe('');
 });
 
 it('restarts a running server and starts a stopped one', function (string $state, string $power, string $label) {

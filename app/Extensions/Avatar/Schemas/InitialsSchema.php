@@ -24,7 +24,12 @@ class InitialsSchema implements AvatarSchemaInterface
 
     public function get(User $user): ?string
     {
-        $name = (string) $user->username;
+        return self::image((string) $user->username);
+    }
+
+    /** The picture for any name, as a data: address (also used for servers, see LocalInitialsAvatarProvider). */
+    public static function image(string $name): string
+    {
         $letter = preg_match('/[\p{L}\p{N}]/u', $name, $m) ? mb_strtoupper($m[0]) : '?';
         $hue = hexdec(substr(md5($name), 0, 4)) % 360;
 

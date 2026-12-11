@@ -1107,11 +1107,33 @@ class DstMods extends Page implements HasTable
                 if (!$response->successful()) {
                     return null;
                 }
+                $items = [];
                 foreach ((array) $response->json('response.publishedfiledetails') as $item) {
                     $id = (string) ($item['publishedfileid'] ?? '');
                     $item = ['tags' => array_column((array) ($item['tags'] ?? []), 'tag'), 'missing' => (int) ($item['result'] ?? 0) !== 1] + (array) $item;
                     unset($item['description_full']);
                     $item['description'] = mb_substr((string) ($item['description'] ?? ''), 0, 600);
+                    $items[$id] = $item;
+                }
+                // The lookup by ID gives no file_type, and says a collection made on the game's own Workshop page was
+                // created by the game (like a mod), not by the collections app (766): such a collection was refused
+                // as "not a collection", or taken as a mod. A collection has no file (size 0), so only those are
+                // asked, in one request: the collection call answers result 1 for a collection and 9 for a mod.
+                $maybe = array_keys(array_filter($items, fn ($item) => !$item['missing'] && (int) ($item['creator_app_id'] ?? 0) !== self::COLLECTION_APP && (int) ($item['file_size'] ?? 1) === 0));
+                if ($maybe !== []) {
+                    $answer = Http::withUserAgent(self::USER_AGENT)->timeout(10)->asForm()
+                        ->post('https://api.steampowered.com/ISteamRemoteStorage/GetCollectionDetails/v1/', ['collectioncount' => count($maybe), 'publishedfileids' => $maybe]);
+                    if (!$answer->successful()) {
+                        return null;
+                    }
+                    foreach ((array) $answer->json('response.collectiondetails') as $collection) {
+                        $id = (string) ($collection['publishedfileid'] ?? '');
+                        if (isset($items[$id]) && (int) ($collection['result'] ?? 0) === 1) {
+                            $items[$id]['file_type'] = 2;
+                        }
+                    }
+                }
+                foreach ($items as $id => $item) {
                     Cache::put('loomnode:steam:item:' . $id, $item, now()->addMinutes(10));
                     $found[$id] = $item;
                 }
