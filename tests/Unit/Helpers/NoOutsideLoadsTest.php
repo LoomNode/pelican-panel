@@ -3,8 +3,11 @@
 namespace App\Tests\Unit\Helpers;
 
 use App\Extensions\Avatar\AvatarService;
+use App\Extensions\Avatar\LocalInitialsAvatarProvider;
 use App\Extensions\Avatar\Schemas\InitialsSchema;
+use App\Models\Server;
 use App\Models\User;
+use Filament\Facades\Filament;
 use App\Tests\TestCase;
 
 /**
@@ -52,5 +55,22 @@ class NoOutsideLoadsTest extends TestCase
         $svg = base64_decode(substr((new InitialsSchema())->get(new User(['username' => '<&>'])), 26));
 
         $this->assertStringContainsString('>?</text>', $svg);
+    }
+
+    public function test_every_panel_draws_its_own_fallback_avatar(): void
+    {
+        // A server with no icon (and an egg with none) has no avatar of its own, so Filament asked ui-avatars.com
+        // for one on every server page until 2026-12-11 (rc.4.2 only covered users).
+        foreach (['admin', 'app', 'server'] as $id) {
+            $this->assertSame(LocalInitialsAvatarProvider::class, Filament::getPanel($id)->getDefaultAvatarProvider(), $id);
+        }
+
+        $server = new Server(['name' => 'Public DST Relaxed']);
+        $server->icon = null;
+        $url = (new LocalInitialsAvatarProvider())->get($server);
+
+        $this->assertStringStartsWith('data:image/svg+xml;base64,', $url);
+        $this->assertStringContainsString('>P</text>', base64_decode(substr($url, strlen('data:image/svg+xml;base64,'))));
+        $this->assertStringNotContainsString('ui-avatars', $url);
     }
 }

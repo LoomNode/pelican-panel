@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Enums\CustomizationKey;
+use App\Extensions\Avatar\LocalInitialsAvatarProvider;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
 use App\Http\Controllers\UpdateThemeController;
@@ -53,6 +54,8 @@ abstract class PanelProvider extends BasePanelProvider
                 '*/oauth/redirect/*',
             ])
             ->databaseNotifications()
+            // nothing may load from another site (terms): a model without an avatar gets a picture the Panel draws
+            ->defaultAvatarProvider(LocalInitialsAvatarProvider::class)
             ->brandName(config('app.name', 'Pelican'))
             ->brandLogo(config('app.logo'))
             ->brandLogoHeight('2rem')
