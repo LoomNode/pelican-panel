@@ -4,7 +4,7 @@ This is a modified version of [Pelican Panel](https://github.com/pelican/panel),
 [LoomNode](https://loomnode.cloud) as the game panel at panel.loomnode.cloud. It is licensed,
 like Pelican, under the GNU Affero General Public License v3.0 only (see LICENSE).
 
-- **Branch `loomnode`**: Pelican plus LoomNode's changes. It currently builds on Pelican v1.0.0-rc.4 (since 2026-11-27, live as `loomnode-1.0.0-rc.4.1`).
+- **Branch `loomnode`**: Pelican plus LoomNode's changes. It currently builds on Pelican v1.0.0-rc.4 (since 2026-11-27). The Panel's footer links to the tag that is running.
 - **Tags `loomnode-<pelican version>.<n>`**: the exact code of each build that ran on panel.loomnode.cloud.
   The Panel's footer links to the tag that is running.
 - `main` is upstream Pelican, untouched.
