@@ -9,6 +9,7 @@
         "description": "A pinned stored server for the API test fixture suite.",
         "status": "installing",
         "suspended": false,
+        "free_trial": false,
         "limits": {
             "memory": 128,
             "swap": 0,

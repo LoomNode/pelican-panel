@@ -114,6 +114,7 @@
                             "description": "A pinned server for the API test fixture suite.",
                             "status": null,
                             "suspended": false,
+                            "free_trial": false,
                             "limits": {
                                 "memory": 512,
                                 "swap": 0,
