@@ -70,6 +70,14 @@ First made 2026-09-28. Each change is its own commit on `loomnode`; `git log v1.
   and is no longer taken for a mod by "Add by link or ID". Steam's lookup by ID doesn't mark such a collection
   (no file type, the game as creator, no file), so it was refused as "not a collection" (3 of the 4 most
   popular ones); it is now asked of Steam's collection call, which answers only for a collection.
+- 2026-12-18: Free trial. A server the billing app has marked as running only on free sats (`servers.free_trial`,
+  set through `PATCH /api/application/servers/{id}/free-trial`, read back as `free_trial` in the server's
+  attributes) takes no files in until something has been paid into it: no signed upload URL, no pull from a
+  link, writes only as plain text (valid UTF-8, no NUL byte, at most 1 MiB, so config files can still be edited),
+  and SFTP is download-only. Each refusal says one line (`server/file.free_trial_uploads`). Downloads, renames,
+  copies, deletes, archives, the console, power, startup, backups and the Mods pages are as before, root admins
+  are not held to it, and a server that isn't marked is never touched (`Server::isFreeTrial()` is the only
+  condition, in `FreeTrialUploadGuard`). The column defaults to false, so the code from before it ignores it.
 
 Two of the early changes were reverted before Pelican v1.0.0-rc.2 was merged, because upstream had
 replaced them: the PostgreSQL fix by Pelican's own (#2592), and the America/Chicago schedule change by
