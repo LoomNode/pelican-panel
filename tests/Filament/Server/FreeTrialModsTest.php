@@ -291,3 +291,13 @@ it('keeps the mod variable list in one place and out of reach of a paid server',
         expect($guard->blocksModVariableChange($paid, $env, '', 'x'))->toBeFalse();
     }
 });
+
+// ---- The mod browser's pasted lists and Undo all (merged with the free trial in loomnode-1.0.0.3) ------
+
+it('refuses Undo all on a free server (a free server changes no mod settings)', function () {
+    [, $server] = modsServer(free: true, values: ['MC_MODS' => 'lithium,chunky']);
+
+    livewire(Mods::class)->callAction('undoAll');
+
+    expect(mcValue($server, 'MC_MODS'))->toBe('lithium,chunky');
+});
