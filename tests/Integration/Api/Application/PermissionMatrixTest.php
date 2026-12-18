@@ -172,6 +172,7 @@ class PermissionMatrixTest extends IntegrationTestCase
             $e('GET', '/servers/external/{server_ext}', $server, $r),
             $e('PATCH', '/servers/{server}/details', $server, $w),
             $e('PATCH', '/servers/{server}/build', $server, $w),
+            $e('PATCH', '/servers/{server}/free-trial', $server, $w),
             $e('PATCH', '/servers/{server}/startup', $server, $w),
             $e('POST', '/servers', $server, $w, needs: ['create']),
             $e('POST', '/servers/{server}/suspend', $server, $w),

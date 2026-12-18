@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Remote\SftpAuthenticationFormRequest;
 use App\Models\Server;
 use App\Models\User;
+use App\Services\Servers\FreeTrialUploadGuard;
 use App\Services\Servers\GetUserPermissionsService;
 use Illuminate\Foundation\Auth\ThrottlesLogins;
 use Illuminate\Http\JsonResponse;
@@ -22,7 +23,7 @@ class SftpAuthenticationController extends Controller
 {
     use ThrottlesLogins;
 
-    public function __construct(protected GetUserPermissionsService $permissions) {}
+    public function __construct(protected GetUserPermissionsService $permissions, protected FreeTrialUploadGuard $freeTrial) {}
 
     /**
      * Authenticate a set of credentials and return the associated server details
@@ -74,7 +75,8 @@ class SftpAuthenticationController extends Controller
         return new JsonResponse([
             'user' => $user->uuid,
             'server' => $server->uuid,
-            'permissions' => $this->permissions->handle($server, $user),
+            // A server running only on free sats is download-only over SFTP (LoomNode's free trial).
+            'permissions' => $this->freeTrial->sftpPermissions($server, $user, $this->permissions->handle($server, $user)),
         ]);
     }
 

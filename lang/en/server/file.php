@@ -2,6 +2,8 @@
 
 return [
     'title' => 'Files',
+    // The one line shown wherever a server running only on free sats is refused an upload (LoomNode).
+    'free_trial_uploads' => "Free servers can't take uploads until something has been paid in.",
     'name' => 'Name',
     'size' => 'Size',
     'modified_at' => 'Modified at',

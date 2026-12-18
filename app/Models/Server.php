@@ -57,6 +57,7 @@ use Psr\Http\Message\ResponseInterface;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property int|null $allocation_id
+ * @property bool $free_trial
  * @property string $image
  * @property string|null $description
  * @property bool $skip_scripts
@@ -165,7 +166,9 @@ class Server extends Model implements HasAvatar, Validatable
     /**
      * Fields that are not mass assignable.
      */
-    protected $guarded = ['id', self::CREATED_AT, self::UPDATED_AT, 'installed_at'];
+    // free_trial is LoomNode's: only the Application API route for it (and code that sets the
+    // property on purpose) may change it, never a mass-assigned request body.
+    protected $guarded = ['id', self::CREATED_AT, self::UPDATED_AT, 'installed_at', 'free_trial'];
 
     /** @var array<array-key, string[]> */
     public static array $validationRules = [
@@ -186,6 +189,7 @@ class Server extends Model implements HasAvatar, Validatable
         'egg_id' => ['required', 'exists:eggs,id'],
         'startup' => ['required', 'string'],
         'skip_scripts' => ['sometimes', 'boolean'],
+        'free_trial' => ['sometimes', 'boolean'],
         'image' => ['required', 'string', 'max:255'],
         'database_limit' => ['present', 'nullable', 'integer', 'min:0'],
         'allocation_limit' => ['sometimes', 'nullable', 'integer', 'min:0'],
@@ -205,6 +209,7 @@ class Server extends Model implements HasAvatar, Validatable
             'io' => 'integer',
             'cpu' => 'integer',
             'oom_killer' => 'boolean',
+            'free_trial' => 'boolean',
             'allocation_id' => 'integer',
             'egg_id' => 'integer',
             'database_limit' => 'integer',
@@ -363,6 +368,17 @@ class Server extends Model implements HasAvatar, Validatable
                 }
             }
         });
+    }
+
+    /**
+     * LoomNode's year-round free trial: true only while the billing app has said so (the
+     * Application API's free-trial route). The column defaults to false, a server without the
+     * column (before the migration) reads as not a trial, and nothing else is looked at, so a
+     * paid server can't be mistaken for one.
+     */
+    public function isFreeTrial(): bool
+    {
+        return $this->free_trial === true;
     }
 
     public function isInstalled(): bool

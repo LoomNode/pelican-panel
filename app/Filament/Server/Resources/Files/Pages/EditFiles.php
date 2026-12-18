@@ -6,6 +6,7 @@ use App\Enums\EditorLanguages;
 use App\Enums\SubuserPermission;
 use App\Enums\TablerIcon;
 use App\Exceptions\Http\Server\FileSizeTooLargeException;
+use App\Exceptions\Http\Server\FreeServerUploadException;
 use App\Exceptions\Repository\FileNotEditableException;
 use App\Facades\Activity;
 use App\Filament\Components\Forms\Fields\MonacoEditor;
@@ -99,7 +100,14 @@ class EditFiles extends Page
                             ->icon(TablerIcon::DeviceFloppy)
                             ->keyBindings('mod+shift+s')
                             ->action(function () {
-                                $this->getDaemonFileRepository()->putContent($this->path, $this->data['editor'] ?? '');
+                                try {
+                                    $this->getDaemonFileRepository()->putContent($this->path, $this->data['editor'] ?? '');
+                                } catch (FreeServerUploadException $exception) {
+                                    // A server running only on free sats saves plain text up to 1 MiB (LoomNode's free trial).
+                                    Notification::make()->title($exception->getMessage())->danger()->send();
+
+                                    return;
+                                }
 
                                 Activity::event('server:file.write')
                                     ->property('file', $this->path)
@@ -119,7 +127,13 @@ class EditFiles extends Page
                             ->icon(TablerIcon::DeviceFloppy)
                             ->keyBindings('mod+s')
                             ->action(function () {
-                                $this->getDaemonFileRepository()->putContent($this->path, $this->data['editor'] ?? '');
+                                try {
+                                    $this->getDaemonFileRepository()->putContent($this->path, $this->data['editor'] ?? '');
+                                } catch (FreeServerUploadException $exception) {
+                                    Notification::make()->title($exception->getMessage())->danger()->send();
+
+                                    return;
+                                }
 
                                 Activity::event('server:file.write')
                                     ->property('file', $this->path)

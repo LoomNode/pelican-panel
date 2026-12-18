@@ -72,6 +72,7 @@ Route::prefix('/servers')->group(function () {
 
     Route::patch('/{server:id}/details', [Application\Servers\ServerDetailsController::class, 'details'])->name('api.application.servers.details');
     Route::patch('/{server:id}/build', [Application\Servers\ServerDetailsController::class, 'build'])->name('api.application.servers.build');
+    Route::patch('/{server:id}/free-trial', [Application\Servers\ServerFreeTrialController::class, 'update'])->name('api.application.servers.free-trial');
     Route::patch('/{server:id}/startup', [Application\Servers\StartupController::class, 'index'])->name('api.application.servers.startup');
 
     Route::post('/', [Application\Servers\ServerController::class, 'store']);

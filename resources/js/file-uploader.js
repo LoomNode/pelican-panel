@@ -221,9 +221,10 @@ document.addEventListener('alpine:init', () => {
             try {
                 // The daemon rejects a reused token (IsUniqueRequest), so every file needs its own.
                 url = new URL(await this.fetchUploadUrl(entry.serverUuid));
-            } catch {
+            } catch (error) {
                 entry.status = 'error';
-                entry.error = this.stopReason ?? config.tokenFailed;
+                // A refusal that comes with its own reason (a free server takes no uploads) is shown as it is.
+                entry.error = this.stopReason ?? error?.display ?? config.tokenFailed;
 
                 return;
             }
@@ -308,7 +309,17 @@ document.addEventListener('alpine:init', () => {
             if (!response.ok) {
                 this.haltOnExpiredSession(response.status);
 
-                throw new Error(`upload url request failed (${response.status})`);
+                const failure = new Error(`upload url request failed (${response.status})`);
+
+                if (response.status === 403) {
+                    try {
+                        failure.display = (await response.json()).errors?.[0]?.detail;
+                    } catch {
+                        // No readable reason: the generic message stands.
+                    }
+                }
+
+                throw failure;
             }
 
             return (await response.json()).attributes.url;

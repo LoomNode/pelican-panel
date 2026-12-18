@@ -8,6 +8,7 @@ use App\Http\Requests\Api\Client\Servers\Files\UploadFileRequest;
 use App\Models\Server;
 use App\Models\User;
 use App\Services\Nodes\NodeJWTService;
+use App\Services\Servers\FreeTrialUploadGuard;
 use Carbon\CarbonImmutable;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,8 @@ class FileUploadController extends ClientApiController
      * FileUploadController constructor.
      */
     public function __construct(
-        private NodeJWTService $jwtService
+        private NodeJWTService $jwtService,
+        private FreeTrialUploadGuard $freeTrial,
     ) {
         parent::__construct();
     }
@@ -31,6 +33,9 @@ class FileUploadController extends ClientApiController
      */
     public function __invoke(UploadFileRequest $request, Server $server): JsonResponse
     {
+        // A server running only on free sats takes no uploads (LoomNode's free trial).
+        $this->freeTrial->assertCanUpload($server, $request->user());
+
         return new JsonResponse([
             'object' => 'signed_url',
             'attributes' => [

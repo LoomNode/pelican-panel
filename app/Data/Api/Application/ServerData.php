@@ -39,6 +39,7 @@ final class ServerData extends ApiResource
         public ?string $description,
         public mixed $status,
         public bool $suspended,
+        public bool $free_trial,
         public array $limits,
         public array $feature_limits,
         public int $user,
@@ -67,6 +68,7 @@ final class ServerData extends ApiResource
             status: $model->status,
             // This field is deprecated, please use "status".
             suspended: $model->isSuspended(),
+            free_trial: $model->isFreeTrial(),
             limits: [
                 'memory' => $model->memory,
                 'swap' => $model->swap,

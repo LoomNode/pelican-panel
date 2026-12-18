@@ -7,6 +7,7 @@ use App\Enums\EditorLanguages;
 use App\Enums\ResourceLimit;
 use App\Enums\SubuserPermission;
 use App\Enums\TablerIcon;
+use App\Exceptions\Http\Server\FreeServerUploadException;
 use App\Exceptions\Repository\FileExistsException;
 use App\Facades\Activity;
 use App\Filament\Components\Actions\ConnectSftpAction;
@@ -18,6 +19,7 @@ use App\Livewire\AlertBanner;
 use App\Models\File;
 use App\Models\Server;
 use App\Repositories\Daemon\DaemonFileRepository;
+use App\Services\Servers\FreeTrialUploadGuard;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use App\Traits\Filament\CanCustomizeHeaderWidgets;
 use App\Traits\Filament\ThrottlesServerResources;
@@ -496,6 +498,9 @@ class ListFiles extends ListRecords
                                 ->log();
 
                             $this->refreshPage();
+                        } catch (FreeServerUploadException $exception) {
+                            // A server running only on free sats saves plain text up to 1 MiB (LoomNode's free trial).
+                            Notification::make()->title($exception->getMessage())->danger()->send();
                         } catch (FileExistsException) {
                             AlertBanner::make('file_already_exists')
                                 ->title(trans('server/file.alerts.file_already_exists.title', ['name' => $path]))
@@ -568,6 +573,11 @@ class ListFiles extends ListRecords
 
                         try {
                             $this->getDaemonFileRepository()->pull($data['url'], $this->path);
+                        } catch (FreeServerUploadException $exception) {
+                            // A server running only on free sats takes nothing from a link (LoomNode's free trial).
+                            Notification::make()->title($exception->getMessage())->danger()->send();
+
+                            return;
                         } catch (RequestException|ConnectionException $exception) {
                             // A refusal is about the link the user gave, only a node that can't be reached or doesn't match its token is worth logging.
                             if ($exception instanceof ConnectionException) {
@@ -687,6 +697,17 @@ class ListFiles extends ListRecords
 
     public function fileUploadAction(): Action
     {
+        // A server running only on free sats takes no uploads: the button stays, and says why (LoomNode's free trial).
+        $server = Filament::getTenant();
+        if ($server instanceof Server && (new FreeTrialUploadGuard())->applies($server, user())) {
+            return Action::make('fileUpload')
+                ->hiddenLabel()
+                ->color('success')
+                ->icon(TablerIcon::Upload)
+                ->tooltip(trans('server/file.actions.upload.title'))
+                ->action(fn () => Notification::make()->title(trans('server/file.free_trial_uploads'))->danger()->send());
+        }
+
         if (user()?->getCustomization(CustomizationKey::ButtonStyle)) {
             return Action::make('fileUpload')
                 ->iconSize(IconSize::ExtraLarge)

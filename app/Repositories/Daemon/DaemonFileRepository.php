@@ -5,6 +5,7 @@ namespace App\Repositories\Daemon;
 use App\Exceptions\Http\Server\FileSizeTooLargeException;
 use App\Exceptions\Repository\FileExistsException;
 use App\Exceptions\Repository\FileNotEditableException;
+use App\Services\Servers\FreeTrialUploadGuard;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -76,6 +77,9 @@ class DaemonFileRepository extends DaemonRepository
      */
     public function putContent(string $path, string $content): Response
     {
+        // A server running only on free sats takes plain text only (LoomNode's free trial).
+        (new FreeTrialUploadGuard())->assertCanWrite($this->server, $content);
+
         try {
             return $this->getHttpClient()
                 ->withQueryParameters(['file' => $path])
@@ -239,6 +243,9 @@ class DaemonFileRepository extends DaemonRepository
      */
     public function pull(string $url, ?string $directory, array $params = []): Response
     {
+        // A server running only on free sats takes nothing from a link (LoomNode's free trial).
+        (new FreeTrialUploadGuard())->assertCanUpload($this->server);
+
         $attributes = [
             'url' => $url,
             'root' => $directory ?? '/',
