@@ -21,6 +21,8 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
@@ -178,7 +180,7 @@ trait ManagesMinecraftMods
      */
     protected static function modrinth(string $path, array $query = []): ?array
     {
-        return Cache::remember('loomnode:modrinth:' . md5($path . '?' . http_build_query($query)), now()->addMinutes(10), function () use ($path, $query) {
+        return Cache::remember(self::modrinthKey($path, $query), now()->addMinutes(10), function () use ($path, $query) {
             try {
                 $response = Http::withUserAgent('LoomNode/1.0 (support@loomnode.cloud)')->timeout(10)->get(self::MODRINTH . $path, $query);
 
@@ -187,6 +189,56 @@ trait ManagesMinecraftMods
                 return null;
             }
         }) ?: null;
+    }
+
+    /** @param  array<string, mixed>  $query */
+    private static function modrinthKey(string $path, array $query): string
+    {
+        return 'loomnode:modrinth:' . md5($path . '?' . http_build_query($query));
+    }
+
+    /**
+     * Several Modrinth answers at once, asked side by side (ten at a time) and cached like modrinth(), so a
+     * list of mods costs about as long as one question. Unlike modrinth(), an empty answer stays an empty
+     * array: "no versions" is an answer here. Null for one that can't be reached.
+     *
+     * @param  array<string, array{0: string, 1: array<string, mixed>}>  $requests  key => [path, query]
+     * @return array<string, array<mixed>|null>
+     */
+    protected static function modrinthMany(array $requests): array
+    {
+        $answers = [];
+        $missing = [];
+        foreach ($requests as $key => [$path, $query]) {
+            $cached = Cache::get(self::modrinthKey($path, $query));
+            if (is_array($cached)) {
+                $answers[$key] = $cached;
+            } else {
+                $missing[$key] = [$path, $query];
+            }
+        }
+
+        foreach (array_chunk($missing, 10, true) as $chunk) {
+            try {
+                $responses = Http::pool(function (Pool $pool) use ($chunk) {
+                    foreach ($chunk as $key => [$path, $query]) {
+                        $pool->as((string) $key)->withUserAgent('LoomNode/1.0 (support@loomnode.cloud)')->timeout(10)->get(self::MODRINTH . $path, $query);
+                    }
+                });
+            } catch (Throwable) {
+                $responses = [];
+            }
+            foreach ($chunk as $key => [$path, $query]) {
+                $response = $responses[(string) $key] ?? null;
+                $json = $response instanceof Response && $response->successful() ? $response->json() : null;
+                if (is_array($json)) {
+                    Cache::put(self::modrinthKey($path, $query), $json, now()->addMinutes(10));
+                }
+                $answers[$key] = is_array($json) ? $json : null;
+            }
+        }
+
+        return $answers;
     }
 
     // ---- What is set against what is installed ----------------------------------------------------------
@@ -274,14 +326,24 @@ trait ManagesMinecraftMods
         return array_sum(array_map('count', $this->pendingChanges()));
     }
 
+    /**
+     * The waiting changes in one line. A long pasted list doesn't fill the page: past 12 added mods only the
+     * first 10 are named (Your mods has them all); changes to the modpack or loader and removals are always named.
+     */
     protected function pendingSummary(): string
     {
         $pending = $this->pendingChanges();
+        $named = count($pending['add']) > 12 ? array_slice($pending['add'], 0, 10) : $pending['add'];
+        self::rememberTitles([...$named, ...$pending['remove']]);
+        $added = array_map(fn ($mod) => '+ ' . self::modTitle($mod), $named);
+        if (count($pending['add']) > 12) {
+            $added[] = 'and ' . (count($pending['add']) - 10) . ' more (see Your mods)';
+        }
 
         return implode(', ', [
             ...$pending['risky'],
             ...$pending['safe'],
-            ...array_map(fn ($mod) => '+ ' . self::modTitle($mod), $pending['add']),
+            ...$added,
             ...array_map(fn ($mod) => '− ' . self::modTitle($mod), $pending['remove']),
         ]);
     }
@@ -397,6 +459,32 @@ trait ManagesMinecraftMods
     protected function backupName(): string
     {
         return mb_substr('Before: ' . ($this->pendingSummary() ?: 'reinstall'), 0, 120);
+    }
+
+    /**
+     * Looks up, in one question to Modrinth, the names of the mods no page has shown yet (after a cache clear
+     * the list would read "jei, terrablender"), so modTitle() has them. Nothing when Modrinth can't be reached.
+     *
+     * @param  string[]  $entries  "slug" or "slug@version"
+     */
+    protected static function rememberTitles(array $entries): void
+    {
+        $untitled = array_values(array_unique(array_filter(
+            array_map(fn (string $entry) => strtolower(explode('@', $entry)[0]), $entries),
+            fn (string $slug) => $slug !== '' && !Cache::has('loomnode:modrinth:title:' . $slug),
+        )));
+        foreach (array_chunk($untitled, 100) as $chunk) {
+            foreach (self::modrinth('projects', ['ids' => json_encode($chunk)]) ?? [] as $project) {
+                $title = is_array($project) ? mb_substr((string) ($project['title'] ?? ''), 0, 80) : '';
+                if ($title === '') {
+                    continue;
+                }
+                // the list can hold a mod by its slug or by its id
+                foreach (array_filter([(string) ($project['slug'] ?? ''), (string) ($project['id'] ?? '')]) as $key) {
+                    Cache::put('loomnode:modrinth:title:' . strtolower($key), $title, now()->addDay());
+                }
+            }
+        }
     }
 
     protected static function modTitle(string $entry): string
