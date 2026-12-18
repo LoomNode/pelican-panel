@@ -14,6 +14,7 @@ use App\Models\ServerVariable;
 use App\Models\User;
 use App\Repositories\Daemon\DaemonFileRepository;
 use App\Services\Backups\InitiateBackupService;
+use App\Services\Servers\FreeTrialUploadGuard;
 use App\Services\Servers\ReinstallServerService;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\TextEntry;
@@ -74,6 +75,24 @@ trait ManagesMinecraftMods
         return $variable;
     }
 
+    /** A server running only on free sats may not install or change mods (LoomNode's free trial); root admins may. */
+    protected function modsBlockedOnFreeServer(): bool
+    {
+        return (new FreeTrialUploadGuard())->modsBlocked($this->getRecord(), user());
+    }
+
+    /** Says why (the one line) and returns true when this server may not install or change mods. */
+    protected function freeServerModsRefused(): bool
+    {
+        if (!$this->modsBlockedOnFreeServer()) {
+            return false;
+        }
+
+        Notification::make()->title(trans('server/file.free_trial_mods'))->danger()->send();
+
+        return true;
+    }
+
     /**
      * Saves one of the Minecraft settings the way Game Settings does (the setting's own rules, the
      * activity log), without the "old -> new" notice. False when it didn't pass; the reason is shown.
@@ -88,6 +107,12 @@ trait ManagesMinecraftMods
         $original = (string) $variable->variable_value;
         if ($original === $value) {
             return true;
+        }
+
+        // The one place every Mods page save goes through: a server running only on free sats is unmodded
+        // (LoomNode's free trial), so a change is refused here, whatever called it.
+        if ($this->freeServerModsRefused()) {
+            return false;
         }
 
         $validator = Validator::make(['variable_value' => $value], ['variable_value' => $variable->variable->rules]);
@@ -543,6 +568,9 @@ trait ManagesMinecraftMods
                 abort_unless(user()?->can(SubuserPermission::StartupUpdate, $server)
                     && user()->can(SubuserPermission::SettingsReinstall, $server)
                     && user()->can(SubuserPermission::BackupCreate, $server), 403);
+                if ($this->freeServerModsRefused()) {
+                    return;
+                }
                 if (!$this->packUpdateAvailable()) {
                     return;
                 }

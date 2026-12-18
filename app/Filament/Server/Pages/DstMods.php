@@ -11,6 +11,7 @@ use App\Models\Server;
 use App\Models\ServerVariable;
 use App\Repositories\Daemon\DaemonFileRepository;
 use App\Repositories\Daemon\DaemonServerRepository;
+use App\Services\Servers\FreeTrialUploadGuard;
 use App\Traits\Filament\CanCustomizeHeaderActions;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -190,6 +191,12 @@ class DstMods extends Page implements HasTable
         return (bool) user()?->can(SubuserPermission::StartupUpdate, $this->getRecord());
     }
 
+    /** A server running only on free sats may not install or change mods (LoomNode's free trial); root admins may. */
+    private function modsBlockedOnFreeServer(): bool
+    {
+        return (new FreeTrialUploadGuard())->modsBlocked($this->getRecord(), user());
+    }
+
     // ---- The two settings ------------------------------------------------------------------------------
 
     private function variable(string $env): ?ServerVariable
@@ -221,6 +228,14 @@ class DstMods extends Page implements HasTable
         $original = (string) $variable->variable_value;
         if ($original === $value) {
             return true;
+        }
+
+        // The one place every DST Mods page save goes through: a server running only on free sats is unmodded
+        // (LoomNode's free trial), so a change is refused here, whatever called it.
+        if ($this->modsBlockedOnFreeServer()) {
+            Notification::make()->title(trans('server/file.free_trial_mods'))->danger()->send();
+
+            return false;
         }
 
         $validator = Validator::make(['variable_value' => $value], ['variable_value' => $variable->variable->rules]);
@@ -1168,6 +1183,10 @@ class DstMods extends Page implements HasTable
     public function content(Schema $schema): Schema
     {
         return $schema->components([
+            Callout::make(trans('server/file.free_trial_mods'))
+                ->warning()
+                ->key('freeTrial')
+                ->visible(fn () => $this->modsBlockedOnFreeServer()),
             Callout::make('Steam Workshop mods for Don\'t Starve Together')
                 ->description('The game downloads its mods at every start, so a change here needs a restart and nothing else. '
                     . '"Sent to players" mods reach everyone who joins by themselves; "Server only" mods need nothing from players. '

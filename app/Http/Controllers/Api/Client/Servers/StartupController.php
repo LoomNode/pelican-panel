@@ -11,6 +11,7 @@ use App\Http\Requests\Api\Client\Servers\Startup\UpdateStartupVariableRequest;
 use App\Models\EggVariable;
 use App\Models\Server;
 use App\Models\ServerVariable;
+use App\Services\Servers\FreeTrialUploadGuard;
 use App\Services\Servers\StartupCommandService;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Validation\ValidationException;
@@ -24,6 +25,7 @@ class StartupController extends ClientApiController
      */
     public function __construct(
         private StartupCommandService $startupCommandService,
+        private FreeTrialUploadGuard $freeTrial,
     ) {
         parent::__construct();
     }
@@ -76,6 +78,10 @@ class StartupController extends ClientApiController
 
         // A blank value is validated as null but stored as an empty string.
         $new = $request->input('value') ?? '';
+
+        // A server running only on free sats is unmodded: a change to a mod variable is refused, the value it
+        // already has passes (LoomNode's free trial). Without a stored value the egg's default is what it has.
+        $this->freeTrial->assertCanChangeModVariable($server, $variable->env_variable, $original ?? $variable->default_value, $new, $request->user());
 
         ServerVariable::query()->updateOrCreate([
             'server_id' => $server->id,

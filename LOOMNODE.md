@@ -78,6 +78,12 @@ First made 2026-09-28. Each change is its own commit on `loomnode`; `git log v1.
   copies, deletes, archives, the console, power, startup, backups and the Mods pages are as before, root admins
   are not held to it, and a server that isn't marked is never touched (`Server::isFreeTrial()` is the only
   condition, in `FreeTrialUploadGuard`). The column defaults to false, so the code from before it ignores it.
+  A free server is also unmodded: a change to a mod variable (`FreeTrialUploadGuard::MOD_VARIABLES`: the
+  Minecraft pack/mod/loader settings, DST's mod list/collection/options and `DST_MODS_OWN`, ARK's `MOD_ID`) is
+  refused with a second line (`server/file.free_trial_mods`) on the Mods and DST Mods pages (at their one write
+  each, plus Install changes and Update modpack), the Startup page and the client API's startup variable route;
+  a value that is already there passes, so a page that re-sends every value keeps working. Same lifting rule
+  and the same root admin exemption.
 
 Two of the early changes were reverted before Pelican v1.0.0-rc.2 was merged, because upstream had
 replaced them: the PostgreSQL fix by Pelican's own (#2592), and the America/Chicago schedule change by

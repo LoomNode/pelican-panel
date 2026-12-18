@@ -10,6 +10,7 @@ use App\Filament\Components\Forms\Fields\StartupVariable;
 use App\Models\EggVariable;
 use App\Models\Server;
 use App\Models\ServerVariable;
+use App\Services\Servers\FreeTrialUploadGuard;
 use BackedEnum;
 use Exception;
 use Filament\Facades\Filament;
@@ -254,6 +255,14 @@ class Startup extends ServerFormPage
         }
 
         $original = $serverVariable->variable_value;
+
+        // A server running only on free sats is unmodded: a change to a mod variable is refused, the value it
+        // already has passes (LoomNode's free trial).
+        if ((new FreeTrialUploadGuard())->blocksModVariableChange($this->getRecord(), $serverVariable->variable->env_variable, $original ?? $serverVariable->variable->default_value, $state, user())) {
+            Notification::make()->title(trans('server/file.free_trial_mods'))->danger()->send();
+
+            return false;
+        }
 
         try {
             $validator = Validator::make(

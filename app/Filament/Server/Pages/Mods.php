@@ -146,6 +146,10 @@ class Mods extends Page implements HasTable
     public function content(Schema $schema): Schema
     {
         return $schema->components([
+            Callout::make(trans('server/file.free_trial_mods'))
+                ->warning()
+                ->key('freeTrial')
+                ->visible(fn () => $this->modsBlockedOnFreeServer()),
             Callout::make(fn () => $this->aboutHeading())
                 ->description(fn () => $this->aboutText())
                 ->info()
@@ -977,6 +981,9 @@ class Mods extends Page implements HasTable
             ->action(function () {
                 $server = $this->getRecord();
                 abort_unless($this->canInstall() && $this->pendingCount() > 0, 403);
+                if ($this->freeServerModsRefused()) {
+                    return;
+                }
                 if ($this->installNeedsBackup()) {
                     $this->backupThenReinstall($server, $this->backupName());
 
