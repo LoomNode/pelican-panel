@@ -197,6 +197,21 @@ class DstMods extends Page implements HasTable
         return (new FreeTrialUploadGuard())->modsBlocked($this->getRecord(), user());
     }
 
+    /**
+     * What a locked button looks like on a free server (the click still tells why; the server side refuses it either way).
+     *
+     * @return array<string, string>
+     */
+    private function lockedAttributes(): array
+    {
+        return $this->modsBlockedOnFreeServer() ? ['style' => 'opacity:.45;cursor:not-allowed'] : [];
+    }
+
+    private function lockedTooltip(): ?string
+    {
+        return $this->modsBlockedOnFreeServer() ? trans('server/file.free_trial_locked') : null;
+    }
+
     // ---- The two settings ------------------------------------------------------------------------------
 
     private function variable(string $env): ?ServerVariable
@@ -1343,6 +1358,9 @@ class DstMods extends Page implements HasTable
                     ->label('Add')
                     ->icon(TablerIcon::Plus)
                     ->button()
+                    ->color(fn () => $this->modsBlockedOnFreeServer() ? 'gray' : 'primary')
+                    ->tooltip(fn () => $this->lockedTooltip())
+                    ->extraAttributes(fn () => $this->lockedAttributes())
                     ->visible(fn (array $record) => !$record['is_collection'] && !$record['in_list'] && !$record['from_collection'] && $record['found'] && $this->canEdit())
                     ->action(fn (array $record) => $this->addMods([$record['id'], ...$record['needs']], $record['title'])),
                 Action::make('remove')
@@ -1357,6 +1375,9 @@ class DstMods extends Page implements HasTable
                     ->label('Use this collection')
                     ->icon(TablerIcon::Package)
                     ->button()
+                    ->color(fn () => $this->modsBlockedOnFreeServer() ? 'gray' : 'primary')
+                    ->tooltip(fn () => $this->lockedTooltip())
+                    ->extraAttributes(fn () => $this->lockedAttributes())
                     ->visible(fn (array $record) => $record['is_collection'] && $this->canEdit())
                     ->requiresConfirmation()
                     ->modalHeading(fn (array $record) => 'Use ' . $record['title'])
@@ -1689,6 +1710,8 @@ class DstMods extends Page implements HasTable
             ->button()
             ->outlined()
             ->color('gray')
+            ->tooltip(fn () => $this->lockedTooltip())
+            ->extraAttributes(fn () => $this->lockedAttributes())
             ->visible(fn () => $this->canEdit())
             ->modalHeading('Add mods by link or ID')
             ->modalDescription('Paste Steam Workshop links or ID numbers (the number at the end of a mod\'s page address), one per line or separated by commas.')
@@ -1708,6 +1731,8 @@ class DstMods extends Page implements HasTable
             ->button()
             ->outlined()
             ->color('gray')
+            ->tooltip(fn () => $this->lockedTooltip())
+            ->extraAttributes(fn () => $this->lockedAttributes())
             ->visible(fn () => $this->canEdit())
             ->modalHeading('Use a collection by link')
             ->modalDescription('Paste the link of a public Steam Workshop collection, or its ID number. It replaces the collection this server has now.')

@@ -568,7 +568,7 @@ class ListFiles extends ListRecords
                     ->label(trans('server/file.actions.upload.from_url'))
                     ->hiddenLabel()->icon(TablerIcon::WorldDownload)
                     ->tooltip(fn () => $this->freeServerLocked() ? trans('server/file.free_trial_locked') : trans('server/file.actions.upload.from_url'))
-                    ->extraAttributes(fn () => $this->freeServerLocked() ? ['aria-disabled' => 'true', 'style' => 'opacity:.45;cursor:not-allowed'] : [])
+                    ->extraAttributes(fn () => $this->freeServerLocked() ? ['style' => 'opacity:.45;cursor:not-allowed'] : [])
                     ->modalHeading(trans('server/file.actions.upload.from_url'))
                     ->color(fn () => $this->freeServerLocked() ? 'gray' : 'success')
                     ->action(function ($data) use ($server) {
@@ -717,7 +717,7 @@ class ListFiles extends ListRecords
                 ->color('gray')
                 ->icon(TablerIcon::Upload)
                 ->tooltip(trans('server/file.free_trial_locked'))
-                ->extraAttributes(['aria-disabled' => 'true', 'style' => 'opacity:.45;cursor:not-allowed'])
+                ->extraAttributes(['style' => 'opacity:.45;cursor:not-allowed'])
                 ->action(fn () => Notification::make()->title(trans('server/file.free_trial_uploads'))->danger()->send());
         }
 

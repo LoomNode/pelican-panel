@@ -397,7 +397,7 @@ class Mods extends Page implements HasTable
                     // On a free server the button looks locked; a click still says the one line (LoomNode's free trial).
                     ->color(fn () => $this->modsBlockedOnFreeServer() ? 'gray' : 'primary')
                     ->tooltip(fn () => $this->modsBlockedOnFreeServer() ? trans('server/file.free_trial_locked') : null)
-                    ->extraAttributes(fn () => $this->modsBlockedOnFreeServer() ? ['aria-disabled' => 'true', 'style' => 'opacity:.45;cursor:not-allowed'] : [])
+                    ->extraAttributes(fn () => $this->modsBlockedOnFreeServer() ? ['style' => 'opacity:.45;cursor:not-allowed'] : [])
                     ->visible(fn (array $record) => !$record['pack'] && !$record['in_list'] && ($record['fits'] ?? true) && $this->canEdit())
                     ->action(fn (array $record) => $this->addMod($record['slug'], $record['title'])),
                 Action::make('version')
@@ -434,7 +434,7 @@ class Mods extends Page implements HasTable
                     ->button()
                     ->color(fn () => $this->modsBlockedOnFreeServer() ? 'gray' : 'primary')
                     ->tooltip(fn () => $this->modsBlockedOnFreeServer() ? trans('server/file.free_trial_locked') : null)
-                    ->extraAttributes(fn () => $this->modsBlockedOnFreeServer() ? ['aria-disabled' => 'true', 'style' => 'opacity:.45;cursor:not-allowed'] : [])
+                    ->extraAttributes(fn () => $this->modsBlockedOnFreeServer() ? ['style' => 'opacity:.45;cursor:not-allowed'] : [])
                     ->visible(fn (array $record) => $record['pack'] && !$record['in_list'] && $this->canEdit())
                     ->modalHeading(fn (array $record) => 'Use ' . $record['title'])
                     ->modalDescription(fn () => 'The pack brings its own Minecraft version and mod loader'
@@ -1388,7 +1388,7 @@ class Mods extends Page implements HasTable
             ->outlined()
             ->color('gray')
             ->tooltip(fn () => $this->modsBlockedOnFreeServer() ? trans('server/file.free_trial_locked') : null)
-            ->extraAttributes(fn () => $this->modsBlockedOnFreeServer() ? ['aria-disabled' => 'true', 'style' => 'opacity:.45;cursor:not-allowed'] : [])
+            ->extraAttributes(fn () => $this->modsBlockedOnFreeServer() ? ['style' => 'opacity:.45;cursor:not-allowed'] : [])
             ->visible(fn () => $this->canEdit() && $this->modTarget()['minecraft'] !== '' && !$this->modTarget()['pack'])
             ->modalHeading('Paste a mod list')
             ->modalDescription(function () {

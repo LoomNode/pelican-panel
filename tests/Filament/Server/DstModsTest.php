@@ -991,3 +991,37 @@ it('tells a subuser without the rights when nobody has read the options yet', fu
         ->assertSee('The mods\' options haven\'t been read yet');
     Http::assertNotSent(commandSent());
 });
+
+// ---- The Add buttons look locked on a free server (2026-12-19) ----------------------------------------
+
+it('greys the Add button on a free server and the server still refuses a click', function () {
+    [$user, $server] = generateTestAccount();
+    $server->free_trial = true;
+    $server->save();
+    dstServer($server);
+    dstStarted();
+    fakeSteam();
+    $this->actingAs($user);
+    Filament::setTenant($server->fresh());
+
+    livewire(DstMods::class)
+        ->loadTable()
+        ->assertSeeHtml('opacity:.45;cursor:not-allowed')
+        ->callTableAction('add', 'w' . QUICK_PICK)
+        ->assertNotified(trans('server/file.free_trial_mods'));
+
+    expect(dstValue($server, 'DST_MODS'))->toBe('');
+});
+
+it('leaves the Add button alone on a paid server', function () {
+    [$user, $server] = generateTestAccount();
+    dstServer($server);
+    dstStarted();
+    fakeSteam();
+    $this->actingAs($user);
+    Filament::setTenant($server);
+
+    livewire(DstMods::class)->loadTable()
+        ->assertSee('Quick Pick')
+        ->assertDontSeeHtml('opacity:.45;cursor:not-allowed');
+});
