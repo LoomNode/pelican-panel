@@ -103,6 +103,8 @@ class ListFiles extends ListRecords
         $server = Filament::getTenant();
 
         return $table
+            // A server running only on free sats: say up front that uploads (and mods) are locked until a payment.
+            ->description(fn () => $this->freeServerLocked() ? trans('server/file.free_trial_locked') : null)
             ->paginated([25, 50, 100, 150, 200])
             ->paginationMode(PaginationMode::Simple)
             ->defaultPaginationPageOption(50)
@@ -565,9 +567,10 @@ class ListFiles extends ListRecords
                     ->authorize(fn () => user()?->can(SubuserPermission::FileCreate, $server))
                     ->label(trans('server/file.actions.upload.from_url'))
                     ->hiddenLabel()->icon(TablerIcon::WorldDownload)
-                    ->tooltip(trans('server/file.actions.upload.from_url'))
+                    ->tooltip(fn () => $this->freeServerLocked() ? trans('server/file.free_trial_locked') : trans('server/file.actions.upload.from_url'))
+                    ->extraAttributes(fn () => $this->freeServerLocked() ? ['aria-disabled' => 'true', 'style' => 'opacity:.45;cursor:not-allowed'] : [])
                     ->modalHeading(trans('server/file.actions.upload.from_url'))
-                    ->color('success')
+                    ->color(fn () => $this->freeServerLocked() ? 'gray' : 'success')
                     ->action(function ($data) use ($server) {
                         static::throttle(ResourceLimit::FilePull, $server);
 
@@ -695,16 +698,26 @@ class ListFiles extends ListRecords
         );
     }
 
+    /** Whether this server takes no uploads for this user (running only on free sats; LoomNode's free trial). */
+    private function freeServerLocked(): bool
+    {
+        $server = Filament::getTenant();
+
+        return $server instanceof Server && (new FreeTrialUploadGuard())->applies($server, user());
+    }
+
     public function fileUploadAction(): Action
     {
         // A server running only on free sats takes no uploads: the button stays, and says why (LoomNode's free trial).
         $server = Filament::getTenant();
         if ($server instanceof Server && (new FreeTrialUploadGuard())->applies($server, user())) {
+            // It looks locked (grey, with the reason as its tooltip) and a click still says the one line.
             return Action::make('fileUpload')
                 ->hiddenLabel()
-                ->color('success')
+                ->color('gray')
                 ->icon(TablerIcon::Upload)
-                ->tooltip(trans('server/file.actions.upload.title'))
+                ->tooltip(trans('server/file.free_trial_locked'))
+                ->extraAttributes(['aria-disabled' => 'true', 'style' => 'opacity:.45;cursor:not-allowed'])
                 ->action(fn () => Notification::make()->title(trans('server/file.free_trial_uploads'))->danger()->send());
         }
 

@@ -301,3 +301,22 @@ it('refuses Undo all on a free server (a free server changes no mod settings)', 
 
     expect(mcValue($server, 'MC_MODS'))->toBe('lithium,chunky');
 });
+
+// ---- The Add buttons look locked on a free server (2026-12-19) ----------------------------------------
+
+it('greys the Add buttons on a free server, and the server still refuses a click', function () {
+    [, $server] = modsServer(free: true);
+
+    livewire(Mods::class)->loadTable()
+        ->assertSeeHtml('opacity:.45;cursor:not-allowed')
+        ->callTableAction('add', 'chunky')
+        ->assertNotified(FREE_MODS_MESSAGE);
+
+    expect(mcValue($server, 'MC_MODS'))->toBe('lithium');
+});
+
+it('leaves the Add buttons alone on a paid server', function () {
+    modsServer(free: false);
+
+    livewire(Mods::class)->loadTable()->assertDontSeeHtml('opacity:.45;cursor:not-allowed');
+});

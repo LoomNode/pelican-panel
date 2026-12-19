@@ -80,3 +80,19 @@ it('still lists, and offers the other actions, on a free server', function () {
 
     $page->assertOk()->assertActionExists(TestAction::make('new_file')->table())->assertActionExists(TestAction::make('uploadURL')->table());
 });
+
+it('says up front that uploads unlock after a payment and greys the upload buttons on a free server', function () {
+    [$page] = openFiles(free: true);
+
+    $page->assertSee('Uploads and mods unlock after any payment.')
+        ->assertSeeHtml('opacity:.45;cursor:not-allowed');
+    // The server-side refusal is unchanged: a click still says the one line.
+    $page->callAction('fileUpload')->assertNotified(FREE_TRIAL_MESSAGE);
+});
+
+it('shows no lock note and no greyed upload buttons on a paid server', function () {
+    [$page] = openFiles(free: false);
+
+    $page->assertDontSee('Uploads and mods unlock after any payment.')
+        ->assertDontSeeHtml('opacity:.45;cursor:not-allowed');
+});
