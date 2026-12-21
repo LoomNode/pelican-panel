@@ -1042,6 +1042,8 @@ class Mods extends Page implements HasTable
             ->button()
             ->outlined()
             ->color('gray')
+            ->tooltip(fn () => $this->modsBlockedOnFreeServer() ? trans('server/file.free_trial_locked') : null)
+            ->extraAttributes(fn () => $this->modsBlockedOnFreeServer() ? ['style' => 'opacity:.45;cursor:not-allowed'] : [])
             ->visible(fn () => $this->wantedPack() === '' && ($this->installInfo()['type'] ?? '') !== 'modrinth' && $this->installInfo() !== [] && $this->canEdit())
             ->modalHeading('Mod loader')
             ->modalDescription('Adding a mod on the Browse tab sets this for you. Pick a loader here only to get it without any mods from the list, for example to upload your own jars into mods/ (Files).')

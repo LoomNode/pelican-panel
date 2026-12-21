@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Backups\InitiateBackupService;
 use App\Services\Servers\FreeTrialUploadGuard;
 use App\Services\Servers\ReinstallServerService;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Cache;
 
@@ -319,4 +320,25 @@ it('leaves the Add buttons alone on a paid server', function () {
     modsServer(free: false);
 
     livewire(Mods::class)->loadTable()->assertDontSeeHtml('opacity:.45;cursor:not-allowed');
+});
+
+// ---- The Mod loader button looks locked on a free server (2026-12-21) ----------------------------------
+
+it('greys the Mod loader button on a free server, and the dialog still ends in the refusal', function () {
+    [, $server] = modsServer(free: true, values: ['MC_MODS' => ''], install: VANILLA_INSTALL);
+
+    livewire(Mods::class)
+        ->assertActionExists('modLoader', fn (Action $action) => $action->getTooltip() === trans('server/file.free_trial_locked')
+            && ($action->getExtraAttributes()['style'] ?? '') === 'opacity:.45;cursor:not-allowed')
+        ->callAction('modLoader', ['loader' => 'forge', 'loader_version' => 'latest'])
+        ->assertNotified(FREE_MODS_MESSAGE);
+
+    expect(mcValue($server, 'MC_LOADER'))->toBe('auto');
+});
+
+it('leaves the Mod loader button exactly as it was on a paid server', function () {
+    modsServer(free: false, values: ['MC_MODS' => ''], install: VANILLA_INSTALL);
+
+    livewire(Mods::class)
+        ->assertActionExists('modLoader', fn (Action $action) => $action->getTooltip() === null && $action->getExtraAttributes() === []);
 });
