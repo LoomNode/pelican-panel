@@ -4,7 +4,7 @@ This is a modified version of [Pelican Panel](https://github.com/pelican/panel),
 [LoomNode](https://loomnode.cloud) as the game panel at panel.loomnode.cloud. It is licensed,
 like Pelican, under the GNU Affero General Public License v3.0 only (see LICENSE).
 
-- **Branch `loomnode`**: Pelican plus LoomNode's changes. It currently builds on Pelican v1.0.0-rc.4 (since 2026-11-27). The Panel's footer links to the tag that is running.
+- **Branch `loomnode`**: Pelican plus LoomNode's changes. It currently builds on Pelican v1.0.0-rc.4 (since 2026-11-27). The Pelican v1.0.0 releases (`loomnode-1.0.0.1`, live since 2026-12-17, and later) are in the tags, not on this branch. The Panel's footer links to the tag that is running.
 - **Tags `loomnode-<pelican version>.<n>`**: the exact code of each build that ran on panel.loomnode.cloud.
   The Panel's footer links to the tag that is running.
 - `main` is upstream Pelican, untouched.
@@ -70,6 +70,32 @@ First made 2026-09-28. Each change is its own commit on `loomnode`; `git log v1.
   and is no longer taken for a mod by "Add by link or ID". Steam's lookup by ID doesn't mark such a collection
   (no file type, the game as creator, no file), so it was refused as "not a collection" (3 of the 4 most
   popular ones); it is now asked of Steam's collection call, which answers only for a collection.
+- 2026-12-18: Free trial (tag `loomnode-1.0.0.2`). A server the billing app has marked as running only on free sats
+  (`servers.free_trial`, set through `PATCH /api/application/servers/{id}/free-trial`, read back as `free_trial` in
+  the server's attributes) takes no files in until something has been paid into it: no signed upload URL, no pull
+  from a link, writes only as plain text (valid UTF-8, no NUL byte, at most 1 MiB, so config files can still be
+  edited), and SFTP is download-only. Each refusal says one line (`server/file.free_trial_uploads`). Downloads,
+  renames, copies, deletes, archives, the console, power, startup, backups and looking through the Mods pages are as
+  before, root admins are not held to it, and a server that isn't marked is never touched
+  (`Server::isFreeTrial()` is the only condition, in `FreeTrialUploadGuard`). The column defaults to false, so the
+  code from before it ignores it. A free server is also unmodded: a change to a mod variable
+  (`FreeTrialUploadGuard::MOD_VARIABLES`: the Minecraft pack/mod/loader settings, DST's mod list/collection/options
+  and `DST_MODS_OWN`, ARK's `MOD_ID`) is refused with a second line (`server/file.free_trial_mods`) on the Mods and
+  DST Mods pages (at their one write each, plus Install changes and Update modpack), the Startup page and the
+  client API's startup variable route; a value that is already there passes, so a page that re-sends every value
+  keeps working. Same lifting rule and the same root admin exemption.
+- 2026-12-18: Mods page for Minecraft servers (tag `loomnode-1.0.0.3`): easier search and pasted lists. Every pasted
+  line gets a reason; add-ons for mods that can't run here say so; the best-known mods named like a search come
+  first, and a mod searched for by its own name is found; the list of changes waiting for an install names the
+  first 10 by title, and Undo all takes the waiting changes back. Tests for what a free server is refused here.
+- 2026-12-19: Free servers: the buttons look locked (tag `loomnode-1.0.0.4`). On a free server the upload buttons on
+  the Files page and the Add buttons on the Mods and DST Mods pages (and the DST link buttons) are grey and faint,
+  with the reason as a tooltip, and one line above the file list says that uploads and mods unlock after any
+  payment. A click still gets the same refusal as before; what is refused did not change, and a paid server looks
+  as it did.
+- 2026-12-21: Free servers: the Mod loader button on the Minecraft Mods page looks locked the same way (tag
+  `loomnode-1.0.0.5`). A click still opens its dialog, and saving a changed loader or version is refused with the
+  same line as before; saving what is already set passes.
 
 Two of the early changes were reverted before Pelican v1.0.0-rc.2 was merged, because upstream had
 replaced them: the PostgreSQL fix by Pelican's own (#2592), and the America/Chicago schedule change by
